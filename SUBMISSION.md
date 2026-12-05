@@ -1,9 +1,12 @@
 # Yubi Engineering Campus Challenge – Problem 1: High-Precision Bond Pricing Engine
 
 **Candidate Name:** Prachi Singh
+
 **Institution & Roll Identifier:** VIT Bhopal University | 23BCE11342
+
 **GitHub Repository Link:** https://github.com/prachi-singh29/bond-pricing-engine
-**Target Commit Hash:** [Enter final commit SHA]
+
+**Target Commit Hash:** 6d338d822dd9e591c94616dec63356f153beb863
 
 ## 1. Problem Definition
 
