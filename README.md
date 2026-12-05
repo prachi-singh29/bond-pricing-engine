@@ -177,6 +177,53 @@ mvnw.cmd clean compile
 
 The test suite covers day-count calculations, cash-flow generation, yield curve interpolation, discount factors, bond pricing, batch processing, and financial invariants.
 
+## Running the Sample Application
+
+The application includes a sample bond-pricing run that executes when the Spring Boot application starts.
+
+### Run locally
+
+Requirements: Java 21.
+
+```bash
+./mvnw spring-boot:run
+```
+
+### Run using Docker
+
+Requirements: Docker.
+
+Build the Docker image:
+
+```bash
+docker build -t bond-pricing-engine .
+```
+
+Run the application:
+
+```bash
+docker run --rm --name bond-pricing-engine -p 8080:8080 bond-pricing-engine
+```
+
+### Sample Output
+
+```text
+========================================
+       YUBI BOND PRICING ENGINE
+========================================
+Face Value:          1000.00
+Coupon Rate:         0.08
+Market Yield:        0.06
+Valuation Date:      2025-04-01
+----------------------------------------
+Dirty Price:         1052.400618695609
+Accrued Interest:    19.726027397260
+Clean Price:         1032.674591298349
+========================================
+```
+
+The sample demonstrates dirty price calculation, accrued interest calculation, and clean price reconciliation.
+
 ## Performance Benchmarking
 
 The project uses JMH 1.37 to benchmark:

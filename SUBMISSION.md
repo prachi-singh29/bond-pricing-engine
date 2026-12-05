@@ -1,82 +1,93 @@
-# Yubi Engineering Campus Challenge – Problem 1
+# Yubi Engineering Campus Challenge – Problem 1: High-Precision Bond Pricing Engine
 
-## 1. Approach and Architecture
+**Candidate Name:** Prachi Singh
+**Institution & Roll Identifier:** VIT Bhopal University | 23BCE11342
+**GitHub Repository Link:** https://github.com/prachi-singh29/bond-pricing-engine
+**Target Commit Hash:** [Enter final commit SHA]
 
-The solution is designed as a modular bond pricing engine using Java 21 and Maven. Responsibilities are separated into dedicated components for bond modelling, market data, financial conventions, cash-flow generation, pricing, validation, and demand projection.
+## 1. Problem Definition
 
-The `BondPricingEngine` acts as the central pricing component. It uses the `CashFlowScheduleGenerator`, `DayCountCalculator`, and `DiscountFactorCalculator` to calculate bond valuations.
+The objective is to build a deterministic, high-throughput bond pricing engine that supports market data, financial conventions, cash-flow schedules, day-count calculations and price elasticity of demand. The engine must produce consistent financial results while handling different bond configurations and market conditions.
 
-The implementation supports both fixed-yield pricing and yield curve-based pricing. A separate batch service allows multiple bonds to be priced while preserving the input order.
+## 2. Solution Approach with Use Case
 
-## 2. Financial Conventions and Assumptions
+A user provides bond details, market yield information and a valuation date. The engine validates the inputs, generates future cash flows, calculates discount factors and returns dirty price, accrued interest and clean price.
 
-The engine supports the following day-count conventions:
+The system supports:
+- Fixed-yield and yield-curve-based pricing.
+- Single-bond and batch pricing.
+- Annual, semi-annual, quarterly and monthly coupon frequencies.
+- Four day-count conventions.
 
-- Actual/360
-- Actual/365
-- Actual/Actual (ISDA)
-- 30/360 (US/NASD)
+Linear interpolation is used for yield curve nodes, with flat extrapolation outside the available range. This provides a simple and predictable approach without introducing unnecessary model complexity.
 
-Coupon frequencies supported are annual, semi-annual, quarterly, and monthly.
+## 3. User Interface Design
 
-Coupon amounts are calculated using the face value, coupon rate, and applicable year fraction. Principal is repaid at maturity.
+A graphical user interface is not included. The engine is implemented as a Java application with modular pricing and batch-processing components.
 
-For yield curve-based pricing, linear interpolation is used between tenor nodes, with flat extrapolation outside the available range.
+## 4. System Architecture & Technical Approach
 
-The discount factor uses nominal annual yield compounded at the coupon frequency. Accrued interest is calculated using the applicable day-count convention.
+The application uses Java 21 and Maven, with separate components for bond models, validation, market data, financial conventions, cash-flow generation, pricing and demand projection.
 
-Irregular coupon periods, configurable stub conventions, business-day adjustments, and holiday calendars are outside the current implementation scope.
+Coupon amounts are calculated as:
 
-## 3. Precision and Validation
+Coupon = Face Value × Coupon Rate × Year Fraction
 
-Financial calculations use `BigDecimal` instead of relying on binary floating-point arithmetic. `BigDecimalMath` is used for fractional power calculations in discounting.
+The discount factor is:
 
-Intermediate calculations use defined precision and rounding policies. Final pricing values are rounded to 12 decimal places using HALF_EVEN rounding.
+DF = (1 + y/m)^(-m × t)
 
-Bond validation checks positive face value, non-negative coupon rate, valid dates, and the presence of required conventions.
+where y is the annual yield, m is the coupon frequency and t is the remaining time to payment in years.
 
-## 4. Testing Strategy
+Dirty price is the sum of discounted future cash flows. Clean price is calculated by subtracting accrued interest from dirty price.
 
-The project includes unit tests for day-count calculations, cash-flow generation, yield curve interpolation, discount factors, bond pricing, batch processing, and price elasticity.
+BigDecimal is used for financial calculations, while BigDecimalMath handles fractional powers. Final pricing values are rounded to 12 decimal places using HALF_EVEN.
 
-Financial invariants are also tested, including:
+## 5. Invariants, Concurrency & Edge Conditions
 
-- Bond prices decrease when yields increase, all else equal.
-- Bond prices increase when coupon rates increase, all else equal.
-- Doubling face value approximately doubles the bond price.
-- A zero yield produces a discount factor of one.
+The automated tests verify:
+- Higher yields produce lower bond prices, all else equal.
+- Higher coupon rates produce higher prices, all else equal.
+- Doubling face value approximately doubles the price.
+- Zero yield produces a discount factor of one.
 - Negative yields can produce discount factors greater than one.
+- Invalid bond inputs and invalid yield curve nodes are rejected.
+- Batch pricing preserves input order.
 
-The complete test suite passed with 50 tests during development.
+The current batch service processes requests sequentially. Concurrent batch execution and explicit performance guarantees under concurrent workloads are not implemented.
 
-## 5. Performance Benchmarking
+The implementation does not currently support configurable stub periods, business-day adjustments or holiday calendars.
 
-JMH was used to benchmark single-bond pricing and batch pricing.
+The complete test suite passed 50 tests during development.
 
-Recorded average execution times from the benchmark run:
+## 6. Empirical Benchmarks & Performance Metrics
 
-| Operation | Average Time |
+JMH 1.37 was used to benchmark pricing operations.
+
+| Operation | Average execution time |
 |---|---:|
 | Single bond | 0.053 ms |
 | Batch of 100 bonds | 5.538 ms |
 | Batch of 1,000 bonds | 54.937 ms |
 
-The measurements indicate approximately linear scaling across the tested batch sizes. These are baseline measurements and have not been independently validated across different hardware configurations.
+**Benchmark environment:** Apple Silicon MacBook Air M5, Java 21, one JMH fork, two warm-up iterations and three measurement iterations.
 
-## 6. AI Assistance Audit Log
+The results indicate approximately linear scaling across the tested batch sizes. These are baseline measurements from one machine, not statistically validated cross-platform performance guarantees.
 
-AI assistance was used during development for implementation guidance, debugging, test-case design, code review, and performance analysis.
+## 7. Trade-Off Analysis & Scalability Limits
 
-**Example 1 – Intermediate Precision in Coupon Calculations:**
+BigDecimal and BigDecimalMath were chosen to improve decimal precision and deterministic financial calculations, at the cost of additional computation compared with primitive floating-point arithmetic.
 
-During cash-flow schedule testing, an assertion failed because the calculated coupon amount was `39.671232876720` instead of the expected `39.671232876712`. Investigation revealed that the day-count calculator was rounding intermediate year fractions to 12 decimal places too early. The calculation was corrected to retain 18 decimal places internally while keeping the final coupon amount rounded to 12 decimal places. All four cash-flow schedule tests passed after the correction.
+The current sequential batch implementation preserves ordering and has straightforward execution behaviour. At 10× workload, repeated discount-factor calculations, cash-flow object allocation and sequential processing are potential bottlenecks.
 
-**Example 2 – Discount Factor Precision:**
+Potential improvements include profiling, controlled parallel batch processing, reducing unnecessary object allocation and caching reusable immutable calculations where appropriate.
 
-An initial discount-factor implementation used `StrictMath.pow`, which relies on binary floating-point arithmetic. This was inconsistent with the precision requirements of financial calculations. The implementation was replaced with `BigDecimalMath.pow` through a dedicated `DiscountFactorCalculator`, allowing discount factors to be calculated using decimal arithmetic.
+## 8. AI Assistance Audit Log
 
-AI-generated suggestions were reviewed against financial formulas, implementation behaviour, and automated test results rather than being accepted without verification.
+**AI tool used:** OpenAI ChatGPT (GPT-6).
 
-## 7. Future Improvements
+AI assistance was used for implementation guidance, debugging, test design, code review and performance analysis. Suggestions were checked against financial formulas and automated test results.
 
-Potential improvements include configurable stub periods, maturity-anchored schedules, business-day conventions, holiday calendars, more advanced yield curve interpolation, and further performance optimization.
+**Example 1 – Intermediate precision:** A cash-flow test produced 39.671232876720 instead of the expected 39.671232876712. Investigation identified premature rounding of intermediate year fractions. Internal precision was increased to 18 decimal places while final coupon amounts retained 12 decimal places.
+
+**Example 2 – Discount factor calculation:** An initial implementation used StrictMath.pow, which relies on binary floating-point arithmetic. It was replaced with BigDecimalMath.pow through a dedicated DiscountFactorCalculator to maintain decimal arithmetic.
